@@ -11,7 +11,7 @@ from . import store
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 DB = os.environ.get("AQUA_DB", str(ROOT / "data/runs.sqlite3"))
-app = FastAPI(title="AquaSense API", version="1.0.0",
+app = FastAPI(title="AquaSense API", version="2.0.0",
               description="Educational model estimates. Cannot certify drinking-water safety.")
 
 def model():
@@ -30,8 +30,10 @@ def config():
 def predict(values: dict):
     try:
         cleaned = validate_sample(values)
-        p = probability(cleaned, model())
-        return store.save(DB, cleaned, p)
+        selected = model()
+        p = probability(cleaned, selected)
+        return {**store.save(DB, cleaned, p), "threshold": selected["threshold"],
+                "prediction": int(p >= selected["threshold"])}
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 

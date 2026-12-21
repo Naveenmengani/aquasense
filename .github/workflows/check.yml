@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
-      - run: node --check web/app.js
+      - run: node --check web/app.js && node tests/check_scores.cjs
       - name: Check the browser workflow
         run: |
           pip install playwright
@@ -33,7 +33,9 @@ jobs:
           done
           python tests/browser_check.py
       - name: Verify fresh training
-        run: OPENBLAS_NUM_THREADS=1 python -m aquasense.train --output /tmp/retrained.json
+        run: |
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m aquasense.train --output /tmp/retrained.json
+          python tests/verify_release.py /tmp/retrained.json
       - name: Build container
         run: docker build -t aquasense .
       - uses: actions/upload-pages-artifact@v3

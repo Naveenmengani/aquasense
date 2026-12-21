@@ -23,7 +23,7 @@ def test_model_is_bounded():
 def test_evaluation_counts():
     m = DATA["metrics"]
     assert sum(sum(row) for row in m["confusion"]) == m["test_count"]
-    assert DATA["stats"]["train"] + DATA["stats"]["validation"] + DATA["stats"]["test"] == DATA["stats"]["rows"]
+    assert DATA["stats"]["development"] + DATA["stats"]["test"] == DATA["stats"]["rows"]
 
 def test_api_persistence(tmp_path, monkeypatch):
     import aquasense.api as api
@@ -41,3 +41,39 @@ def test_store_order(tmp_path):
     first = store.save(path, VALUES, .4)
     second = store.save(path, VALUES, .6)
     assert [r["id"] for r in store.history(path)] == [second["id"], first["id"]]
+
+
+def test_selection_and_metrics():
+    from aquasense.selection import rank, MIN_RECALL
+    rows = DATA["comparison"]
+    assert len(rows) == 26
+    assert all(row["recall"] >= MIN_RECALL for row in rows)
+    assert rows == sorted(rows, key=rank, reverse=True)
+    assert rows[0]["threshold"] == DATA["model"]["threshold"] == DATA["metrics"]["threshold"]
+    for row in [DATA["metrics"], DATA["baseline"], *rows]:
+        (tn, fp), (fn, tp) = row["confusion"]
+        total = tn + fp + fn + tp
+        assert total == DATA["stats"]["test" if "test_count" in row else "development"]
+        assert row["accuracy"] == pytest.approx((tn + tp) / total)
+        assert row["precision"] == pytest.approx(tp / (tp + fp))
+        assert row["recall"] == pytest.approx(tp / (tp + fn))
+        assert row["f1"] == pytest.approx(2 * tp / (2 * tp + fp + fn))
+
+
+def test_portable_examples():
+    model = DATA["model"]
+    for sample in DATA["samples"]:
+        values = dict(sample["values"])
+        for i, feature in enumerate(FEATURES):
+            if values[feature.key] is None:
+                values[feature.key] = model["median"][i]
+        assert probability(values, model) == pytest.approx(sample["probability"], abs=1e-10)
+
+
+def test_api_threshold(tmp_path, monkeypatch):
+    import aquasense.api as api
+    monkeypatch.setattr(api, "DB", str(tmp_path / "runs.sqlite3"))
+    monkeypatch.setattr(api, "probability", lambda *_: DATA["model"]["threshold"])
+    result = TestClient(app).post("/api/predict", json=VALUES).json()
+    assert result["prediction"] == 1
+    assert result["threshold"] == result["probability"]

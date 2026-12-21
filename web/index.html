@@ -5,9 +5,10 @@
 <meta name="theme-color" content="#102c3c">
 <title>AquaSense | Water quality workspace</title>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=2">
 <script src="./config.js"></script>
-<script src="./app.js" defer></script>
+<script src="./score.js" defer></script>
+<script src="./app.js?v=2" defer></script>
 </head>
 <body>
 <div class="layout">
@@ -17,7 +18,7 @@
   <nav id="navigation" aria-label="Workspace navigation"></nav>
   <div class="sidebar-bottom">
     <div class="project-mark"><span class="pulse"></span> Research workspace</div>
-    <p>Water quality analytics<br>Portfolio edition · v1.0</p>
+    <p>Water quality analytics<br>Portfolio edition · v2.0</p>
   </div>
 </aside>
 <main>
@@ -30,7 +31,7 @@
 </div>
 <dialog id="about"><div class="dialog-head"><h2>About AquaSense</h2><button id="close-about" aria-label="Close">×</button></div>
 <p>A water-quality modelling workspace for exploring a public labelled dataset. Predictions are educational estimates and cannot establish whether water is safe to drink.</p>
-<p>Models are selected on validation F1, then evaluated once on a held-out test set. Missing values in training are median-imputed. The interactive lab requires all nine inputs.</p>
+<p>Five-fold validation selects the model and cutoff. Both releases use the same held-out test set. Missing values in training are median-imputed. The interactive lab requires all nine inputs.</p>
 <p><a href="https://github.com/alisaqi/WaterQualityDataset" target="_blank" rel="noreferrer">Dataset source ↗</a></p></dialog>
 <div id="toast" role="status"></div>
 </body></html>

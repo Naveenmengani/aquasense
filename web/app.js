@@ -35,24 +35,14 @@ async function saveRun(values,p){
 }
 let timer;
 function toast(s){el('toast').textContent=s;el('toast').style.display='block';clearTimeout(timer);timer=setTimeout(()=>el('toast').style.display='none',3500)}
-function predict(values){
-  const m=data.model, x=data.features.map(f=>Number(values[f.key]));
-  if(m.kind==='logistic'){
-    const z=m.intercept+m.coef.reduce((a,c,i)=>a+c*((x[i]-m.mean[i])/m.scale[i]),0);
-    return 1/(1+Math.exp(-Math.max(-700,Math.min(700,z))));
-  }
-  return m.trees.reduce((sum,t)=>{
-    let n=0;while(t.left[n]!==-1)n=x[t.feature[n]]<=t.threshold[n]?t.left[n]:t.right[n];
-    return sum+t.prob[n];
-  },0)/m.trees.length;
-}
+function predict(values){return scoreSample(data.model,data.features,values)}
 const warn='<div class="notice">Educational estimates only. A model score cannot certify drinking-water safety. Use accredited laboratory testing and local guidance.</div>';
 function art(){return '<svg class="hero-art" viewBox="0 0 420 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="water" x2=".8" y2="1"><stop stop-color="#a5fff0"/><stop offset="1" stop-color="#1ab5b4"/></linearGradient><radialGradient id="orb"><stop stop-color="#4de3cc" stop-opacity=".36"/><stop offset="1" stop-color="#4de3cc" stop-opacity="0"/></radialGradient></defs><circle cx="232" cy="126" r="150" fill="url(#orb)"/><g fill="none" stroke="#72e3d5" opacity=".38"><ellipse cx="236" cy="203" rx="123" ry="27"/><ellipse cx="236" cy="203" rx="91" ry="18"/><ellipse cx="236" cy="203" rx="57" ry="10"/></g><path d="M237 29C213 72 178 105 178 145a59 59 0 0 0 118 0c0-40-36-78-59-116Z" fill="url(#water)" opacity=".92"/><path d="M194 145c2 22 12 35 30 41" stroke="#d5fff3" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#8af5df"><circle cx="129" cy="62" r="4"/><circle cx="329" cy="92" r="6"/><circle cx="310" cy="37" r="3"/><circle cx="149" cy="132" r="3"/></g><path d="M100 227q90-30 160 0t160-5" fill="none" stroke="#5ee8d1" opacity=".4"/></svg>'}
 function kpi(label,value,caption,ico){return '<div class="card kpi"><div class="kpi-head"><span>'+label+'</span><span class="iconbox">'+icon(ico)+'</span></div><strong>'+value+'</strong><small>'+caption+'</small></div>'}
 function hero(){return '<section class="hero">'+art()+'<div class="hero-copy"><div class="eyebrow">WATER QUALITY WORKSPACE</div><h1>Water quality, in focus.</h1><p>Explore measurements, compare models and evaluate new samples in one research workspace.</p><button class="primary" data-page="lab">Analyse a sample '+icon('arrow')+'</button></div></section>'}
 function scatter(){
   const dots=data.samples.map((s,i)=>'<circle cx="'+(38+i*13.1)+'" cy="'+(174-s.probability*145)+'" r="4.5" fill="'+(s.label?'#078c80':'#d58a43')+'" opacity=".85"><title>'+s.id+' · score '+pct(s.probability)+'</title></circle>').join('');
-  return '<svg class="chart" viewBox="0 0 580 220" role="img" aria-label="Predicted probabilities for held-out samples">'+[0,.25,.5,.75,1].map(v=>'<path d="M38 '+(174-v*145)+'H565" stroke="#dce7e9" stroke-dasharray="4 4"/><text x="30" y="'+(178-v*145)+'" text-anchor="end" font-size="11" fill="#607886">'+Math.round(v*100)+'</text>').join('')+dots+'<text x="300" y="208" text-anchor="middle" fill="#607886" font-size="12">Held-out sample index</text></svg>';
+  return '<svg class="chart" viewBox="0 0 580 220" role="img" aria-label="Model scores for held-out samples">'+[0,.25,.5,.75,1].map(v=>'<path d="M38 '+(174-v*145)+'H565" stroke="#dce7e9" stroke-dasharray="4 4"/><text x="30" y="'+(178-v*145)+'" text-anchor="end" font-size="11" fill="#607886">'+Math.round(v*100)+'</text>').join('')+dots+'<text x="300" y="208" text-anchor="middle" fill="#607886" font-size="12">Held-out sample index</text></svg>';
 }
 function confusion(){
   const [[tn,fp],[fn,tp]]=data.metrics.confusion, total=tn+fp+fn+tp, acc=(tn+tp)/total;
@@ -67,7 +57,7 @@ function overview(){
  return hero()+'<section class="kpis">'+kpi('Dataset records',s.rows.toLocaleString(),'Public labelled observations','data')+kpi('Test accuracy',pct(m.accuracy),'Held-out test set','target')+kpi('F1 score',m.f1.toFixed(3),'Positive class performance','models')+kpi('Input features',s.features,'Water measurements','layers')+'</section>'+
  '<div class="grid"><section class="card panel"><div class="panel-head"><div><h3>Prediction score distribution</h3><p>First 40 held-out observations · score (%)</p></div><span class="pill">TEST SET</span></div>'+scatter()+'<div class="legend"><span><i style="background:#078c80"></i>Positive label</span><span><i style="background:#d58a43"></i>Negative label</span></div></section>'+
  '<section class="card panel"><div class="panel-head"><div><h3>Model performance</h3><p>'+esc(data.model.name)+' · '+m.test_count+' test records</p></div></div>'+confusion()+'<button class="secondary" data-page="models">Explore evaluation '+icon('arrow')+'</button></section></div>'+
- '<div class="section-head"><div><h2>Recent test observations</h2><p>Examples from the held-out dataset</p></div><button class="secondary" data-page="data">Explore data</button></div><section class="card">'+sampleTable(data.samples.slice(0,5),true)+'</section>'+warn;
+ '<div class="section-head"><div><h2>Test observations</h2><p>Examples from the held-out dataset</p></div><button class="secondary" data-page="data">Explore data</button></div><section class="card">'+sampleTable(data.samples.slice(0,5),true)+'</section>'+warn;
 }
 function lab(values={}){
  const fields=data.features.map(f=>'<label>'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'<input name="'+f.key+'" type="number" step="any" min="'+f.low+'" max="'+f.high+'" required value="'+esc(values[f.key]??f.default)+'"></label>').join('');
@@ -76,21 +66,67 @@ function lab(values={}){
  '<section class="card panel" style="margin-top:18px"><h3>Batch analysis</h3><p>Upload a CSV with the nine feature column names. Up to 500 rows, processed in your browser.</p><div class="actions"><button id="template" class="secondary">Download CSV template</button><label>Choose CSV<input id="csv" type="file" accept=".csv,text/csv"></label></div><div id="batch-result"></div></section>';
 }
 function models(){
- const m=data.metrics, [[tn,fp],[fn,tp]]=m.confusion;
- return '<div class="page-head"><h1>Model evaluation</h1><p>Validation selects the model. The test set measures final performance.</p></div>'+
- '<div class="kpis">'+kpi('Test accuracy',pct(m.accuracy),'Held-out predictions','target')+kpi('Test F1',m.f1.toFixed(3),'Positive class','models')+kpi('ROC AUC',m.auc.toFixed(3),'Ranking performance','layers')+kpi('Selected model',esc(data.model.name), 'Highest validation F1','data')+'</div>'+
- '<div class="grid"><section class="card panel"><h3>Validation comparison</h3><p>F1 score across candidate models</p><div class="bars" style="margin-top:18px">'+data.comparison.map(c=>'<div><div class="bar-label"><span>'+esc(c.name)+'</span><span>'+c.validation_f1.toFixed(3)+'</span></div><div class="bar-track"><i style="width:'+c.validation_f1*100+'%"></i></div></div>').join('')+'</div></section>'+
- '<section class="card panel"><h3>Confusion matrix</h3><p>Actual labels against predicted labels</p><table style="margin-top:14px"><thead><tr><th></th><th>Pred. negative</th><th>Pred. positive</th></tr></thead><tbody><tr><th>Actual negative</th><td>'+tn+'</td><td>'+fp+'</td></tr><tr><th>Actual positive</th><td>'+fn+'</td><td>'+tp+'</td></tr></tbody></table></section></div>'+
- '<div class="notice">The selected model misses many positive examples on this split. The score is not a calibrated safety probability. Further validation is needed before any real-world use.</div>';
+  const m=data.metrics, b=data.baseline, [[tn,fp],[fn,tp]]=m.confusion;
+  const delta=((m.accuracy-b.accuracy)*100).toFixed(1);
+  const comparisons=[
+    ['Accuracy', 'accuracy', pct], ['Positive recall', 'recall', pct],
+    ['Precision', 'precision', pct], ['F1', 'f1', n=>n.toFixed(3)], ['ROC AUC','auc',n=>n.toFixed(3)]
+  ].map(([label,key,format])=>`<tr><td>${label}</td><td>${format(b[key])}</td><td><b>${format(m[key])}</b></td></tr>`).join('');
+  const rows=data.comparison.map((c,i)=>`<tr>
+    <td>${i+1}</td><td>${esc(c.name)}</td><td>${c.threshold.toFixed(2)}</td>
+    <td><b>${pct(c.accuracy)}</b></td><td>${pct(c.precision)}</td><td>${pct(c.recall)}</td>
+    <td>${c.f1.toFixed(3)}</td><td>${c.auc.toFixed(3)}</td></tr>`).join('');
+  return `<div class="page-head"><h1>Model evaluation</h1>
+    <p>${esc(data.model.name)} · ${m.test_count} held-out observations · decision threshold ${m.threshold.toFixed(2)}</p></div>
+    <div class="kpis">
+      ${kpi('Accuracy',pct(m.accuracy),(delta>0?'+':'')+delta+' points vs v1','target')}
+      ${kpi('Positive recall',pct(m.recall),tp+' of '+(tp+fn)+' positives found','models')}
+      ${kpi('Precision',pct(m.precision),tp+' of '+(tp+fp)+' positive calls correct','layers')}
+      ${kpi('F1 score',m.f1.toFixed(3),'ROC AUC · '+m.auc.toFixed(3),'data')}
+    </div>
+    <div class="grid">
+      <section class="card panel"><h3>Release comparison</h3><p>Both models used the same test rows.</p>
+        <div class="table-wrap"><table><thead><tr><th>Metric</th><th>v1 forest</th><th>v2 SVM</th></tr></thead>
+        <tbody>${comparisons}</tbody></table></div>
+      </section>
+      <section class="card panel"><h3>Confusion matrix</h3><p>Rows show the dataset labels.</p>
+        <div class="table-wrap"><table class="matrix"><thead><tr><th>Actual</th><th>Pred. 0</th><th>Pred. 1</th></tr></thead>
+        <tbody><tr><th>0 · Negative</th><td class="hit">${tn}</td><td>${fp}</td></tr>
+        <tr><th>1 · Positive</th><td>${fn}</td><td class="hit">${tp}</td></tr></tbody></table></div>
+        <div class="notice">Missed positives changed from ${b.confusion[1][0]} to ${fn}. False positives changed from ${b.confusion[0][1]} to ${fp}. A positive result cannot establish safety.</div>
+      </section>
+    </div>
+    <section class="card panel comparison"><h3>Five-fold validation</h3>
+      <p>Ranked by accuracy across ${data.stats.development.toLocaleString()} development rows. Each candidate had to find at least ${pct(data.min_recall)} of positive examples. These scores guided model selection.</p>
+      <details><summary>Compare all ${data.comparison.length} configurations</summary>
+        <p>C controls the penalty for errors, γ sets the kernel width and w scales the final four inputs.</p>
+        <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Configuration</th><th>Cutoff</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      </details>
+    </section>${warn}`;
 }
+
 function explorer(){
  return '<div class="page-head"><h1>Dataset explorer</h1><p>'+data.stats.rows.toLocaleString()+' labelled records in the source · showing 40 held-out examples.</p></div><section class="card panel"><div class="panel-head"><h3>Held-out observations</h3><select id="filter" style="width:auto"><option value="all">All labels</option><option value="1">Positive label</option><option value="0">Negative label</option></select></div><div id="explore-table"></div></section>'+warn;
 }
 function history(){
- return '<div class="page-head"><h1>Run history</h1><p>Predictions saved in this browser, newest first.</p></div><section class="card panel"><div class="panel-head"><h3>Saved runs</h3><button id="export-runs" class="secondary">Export CSV</button></div>'+
+ return '<div class="page-head"><h1>Run history</h1><p>Predictions saved '+(window.AQUA_SERVER?'on the local server':'in this browser')+', newest first. Older scores may come from v1.</p></div><section class="card panel"><div class="panel-head"><h3>Saved runs</h3><button id="export-runs" class="secondary">Export CSV</button></div>'+
  (runs.length?'<div class="table-wrap"><table><thead><tr><th>Created</th><th>Score</th><th>pH</th><th>Action</th></tr></thead><tbody>'+runs.map((r,i)=>'<tr><td>'+esc(new Date(r.created).toLocaleString())+'</td><td>'+pct(r.probability)+'</td><td>'+r.values.ph+'</td><td><button class="secondary" data-run="'+i+'">Open</button></td></tr>').join('')+'</tbody></table></div>':'<p>No saved runs yet. Start a prediction in the lab.</p><div class="actions"><button class="primary" data-page="lab">Open lab</button></div>')+'</section>';
 }
-function book(){return '<div class="page-head"><h1>Methodology</h1><p>Understand the data and model before interpreting a score.</p></div><section class="card panel"><h3>Data and evaluation</h3><p>Source data contains '+data.stats.rows+' rows, nine input columns and a binary Potability label. '+data.stats.missing+' missing feature values were imputed using training medians.</p><p>Stratified split with seed 42 places '+data.stats.train+' rows in training, '+data.stats.validation+' in validation and '+data.stats.test+' in the final test set. The selected model is refitted on training and validation data.</p><h3 style="margin-top:18px">Source</h3><p><a href="https://github.com/alisaqi/WaterQualityDataset" target="_blank" rel="noreferrer">WaterQualityDataset repository ↗</a> · <a href="https://www.kaggle.com/datasets/adityakadiwal/water-potability" target="_blank" rel="noreferrer">Kaggle dataset page ↗</a></p></section>'+warn}
+function book(){
+ const s=data.stats,m=data.model;
+ return `<div class="page-head"><h1>Methodology</h1><p>How a sample becomes a score</p></div>
+ <section class="card panel method">
+ <h3>1 · Prepare the data</h3>
+ <p>The public dataset has ${s.rows.toLocaleString()} rows, nine measurements and a binary Potability label. Seed ${data.seed} keeps the original ${s.test} test rows separate. The dataset contains ${s.missing.toLocaleString()} missing readings. Every fold learns its own medians, means and standard deviations. Standardized values are capped at ±${m.clip} to limit extreme readings.</p>
+ <h3>2 · Choose the model</h3>
+ <p>Each of the ${s.development.toLocaleString()} development rows receives a prediction from a model trained on the other four folds. We compare ${data.comparison.length} configurations and cutoffs from 0.20 to 0.70. The highest accuracy with at least ${pct(data.min_recall)} positive recall wins. F1 and ROC AUC break ties.</p>
+ <h3>3 · Score a sample</h3>
+ <p>The selected support vector machine uses all nine inputs. It scales conductivity, organic carbon, trihalomethanes and turbidity by ${m.weights[5]} after standardization. It compares the sample with ${m.vectors.length.toLocaleString()} support vectors using a radial basis function. A sigmoid converts the decision margin to a score. Scores at or above ${m.threshold} receive label 1.</p>
+ <h3>4 · Interpret the results</h3>
+ <p>The final model was refitted on all development rows. The original test set allows a direct comparison with v1. Independent samples would be needed for external validation. The displayed score is uncalibrated.</p>
+ <p><a href="https://github.com/alisaqi/WaterQualityDataset" target="_blank" rel="noreferrer">Dataset source ↗</a> · <a href="https://github.com/Naveenmengani/aquasense/blob/main/docs/LEARNING-GUIDE.md" target="_blank" rel="noreferrer">Learning guide ↗</a></p></section>${warn}`;
+}
 function render(next,values){
  page=pages.some(p=>p[0]===next)?next:'overview';
  el('crumb').textContent=pages.find(p=>p[0]===page)[1];
@@ -99,9 +135,9 @@ function render(next,values){
  if(page==='data')fillExplore('all');
  if(page==='lab')el('predict-form').addEventListener('submit',async e=>{
    e.preventDefault();const vals=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
-   const p=predict(vals);
-   try{await saveRun(vals,p)}catch(err){el('result').textContent=err.message;return}
-   el('result').innerHTML='<div class="notice"><b>Model score · '+pct(p)+'</b><div class="meter"><i style="width:'+p*100+'%"></i></div>Predicted class '+(p>=.5?'positive':'negative')+' at threshold 0.5. Saved to run history.</div>';
+   let p=predict(vals);
+   try{p=(await saveRun(vals,p)).probability}catch(err){el('result').textContent=err.message;return}
+   el('result').innerHTML='<div class="notice"><b>Model score · '+pct(p)+'</b><div class="meter"><i style="width:'+p*100+'%"></i></div>Predicted class '+(p>=data.model.threshold?'positive':'negative')+' at threshold '+data.model.threshold+'. Saved to run history.</div>';
  });
 }
 function fillExplore(filter){
@@ -135,10 +171,10 @@ document.addEventListener('change',async e=>{
    }catch(err){el('batch-result').innerHTML='<div class="notice">'+esc(err.message)+'</div>'}
  }
 });
-document.addEventListener('click',e=>{if(e.target.id==='export-batch')download('aquasense-batch.csv',data.features.map(f=>f.key).join(',')+',score\n'+batch.map(r=>data.features.map(f=>r.values[f.key]).concat(r.probability).join(',')).join('\n'))});
+document.addEventListener('click',e=>{if(e.target.id==='export-batch')download('aquasense-batch.csv',data.features.map(f=>f.key).join(',')+',score,prediction,threshold\n'+batch.map(r=>data.features.map(f=>r.values[f.key]).concat(r.probability,Number(r.probability>=data.model.threshold),data.model.threshold).join(',')).join('\n'))});
 el('help').onclick=()=>el('about').showModal();el('close-about').onclick=()=>el('about').close();
 window.addEventListener('hashchange',()=>{if(data)render(location.hash.slice(1))});
-fetch('./model.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(async d=>{
+fetch('./model.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(async d=>{
  data=d;
  if(window.AQUA_SERVER){const r=await fetch('/api/runs');if(!r.ok)throw Error();runs=await r.json()}
  else runs=readRuns();
