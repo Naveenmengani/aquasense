@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102c3c">
+<title>AquaSense | Water quality workspace</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script src="./config.js"></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="#overview"><img src="./mark.svg" alt=""><span>AquaSense<small>Water intelligence</small></span></a>
+  <div class="nav-label">WORKSPACE</div>
+  <nav id="navigation" aria-label="Workspace navigation"></nav>
+  <div class="sidebar-bottom">
+    <div class="project-mark"><span class="pulse"></span> Research workspace</div>
+    <p>Water quality analytics<br>Portfolio edition · v1.0</p>
+  </div>
+</aside>
+<main>
+  <header class="topbar"><div class="crumb">Workspace <span>/</span> <b id="crumb">Overview</b></div>
+    <div class="header-right"><span class="offline"><i></i> Model loaded</span><button id="help" class="help" aria-label="About this project">?</button></div>
+  </header>
+  <div id="content" class="content" aria-live="polite"><p>Loading workspace…</p></div>
+  <footer>Educational model estimates · Laboratory testing is required to assess drinking-water safety.</footer>
+</main>
+</div>
+<dialog id="about"><div class="dialog-head"><h2>About AquaSense</h2><button id="close-about" aria-label="Close">×</button></div>
+<p>A water-quality modelling workspace for exploring a public labelled dataset. Predictions are educational estimates and cannot establish whether water is safe to drink.</p>
+<p>Models are selected on validation F1, then evaluated once on a held-out test set. Missing values in training are median-imputed. The interactive lab requires all nine inputs.</p>
+<p><a href="https://github.com/alisaqi/WaterQualityDataset" target="_blank" rel="noreferrer">Dataset source ↗</a></p></dialog>
+<div id="toast" role="status"></div>
+</body></html>

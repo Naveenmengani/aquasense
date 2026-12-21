@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.sqlite3
+data/water_potability.csv
+artifacts/*.joblib
+.env
