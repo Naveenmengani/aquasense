@@ -6,3 +6,5 @@ __pycache__/
 data/water_potability.csv
 artifacts/*.joblib
 .env
+data/eaurob-*.zip
+data/france-report.json
