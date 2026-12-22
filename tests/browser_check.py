@@ -14,7 +14,7 @@ with sync_playwright() as p:
     page.locator('input[name="Sulfate"]').fill("10")
     page.get_by_role("button", name="Run prediction").click()
     expect(page.locator("#result")).to_contain_text("The model caps these inputs")
-    expect(page.get_by_text("Model score", exact=False)).to_be_visible()
+    expect(page.locator("#result").get_by_text("Model score ·", exact=False)).to_be_visible()
     expect(page.locator("#result")).to_contain_text("threshold 0.42")
     page.get_by_role("link", name="Run history").click()
     expect(page.get_by_role("heading", name="Run history")).to_be_visible()
