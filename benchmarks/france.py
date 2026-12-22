@@ -17,39 +17,44 @@ def archive():
     if not path.exists():
         urlretrieve(SOURCE, path)
     with path.open('rb') as stream:
-        print("Archive digest", hashlib.file_digest(stream, "sha256").hexdigest())
+        if hashlib.file_digest(stream, "sha256").hexdigest() != "54f02930ca6801514390ac758c52293084393e24931fe1bddffd05bac54eaeae":
+            raise ValueError("Check archive revision")
     return ZipFile(path)
 
 
-def inspect(z):
-    for name in z.namelist()[:30]:
-        print(name, z.getinfo(name).file_size)
-        if "UDI" not in name.upper() or z.getinfo(name).is_dir():
-            continue
-        with z.open(name) as f:
-            header = f.readline().decode("latin1").strip()
-            print(header)
-            sep = max([";", ",", "\t","|"], key=header.count)
-            columns = [k.strip('"').lower() for k in header.split(sep)]
-            rows = csv.reader(io.TextIOWrapper(f, encoding="latin1"), delimiter=sep)
-            fields = [i for i, k in enumerate(columns) if re.search("conform|limitequal|referencequal", k)]
-            parameters = [i for i, k in enumerate(columns) if re.search("param|unite", k)]
-            labels = Counter()
-            measures = Counter()
-            for i, row in enumerate(rows):
-                if i >= 250000 or len(row) != len(columns):
-                    break
-                if fields:
-                    labels[tuple(row[j] for j in fields)] += 1
-                if parameters:
-                    measures[tuple(row[j] for j in parameters)] += 1
-            print("Flags", labels.most_common(12))
-            print("Measurements", measures.most_common(18))
-            for key, count in measures.items():
-                if re.search('hydrog|carbon|duret|titre hydro|conductiv|sulfate|chloramine|trihalo|turbid|solides|sidu sec|chlore combin', str(key), re.I):
-                    print(key, count)
+def inspect(z, group):
+    counts, readings, signs = Counter(), {}, Counter()
+    with z.open(f"{group}_RES_2025.txt") as f:
+        rows = csv.reader(io.TextIOWrapper(f, encoding="utf-8-sig"))
+        header = next(rows)
+        print(group, header)
+        indices = [header.index(k) for k in ("cdparametre","cdparametresiseeaux","cdunitereferencesiseeaux","cdunitereference")]
+        j, k, l = [header.index(col) for col in ("rqana", "rssigne", "rsana")]
+        for i, row in enumerate(rows):
+            if i >= 700000:
+                break
+            key = tuple(row[t] for t in indices)
+            counts[key] += 1
+            if re.search("^(TH|TAC|SO4|PH|CDT25|TURB|COT|TOC|CL2|RES|CHLORAM|TTHM|TDS|MINER|CARBO|SULF|TRIHA|SEC|DUR|SOLID)",key[1]):
+                readings.setdefault(key, (row[j],row[k],row[l]))
+                signs[(key[1],row[k])] += 1
+    print(group, "fields")
+    for key, count in counts.most_common():
+        if key in readings:
+            print(key, count, readings[key])
+    print(group, "signs", signs.most_common(40))
+    with z.open(f"{group}_PLV_2025.txt") as f:
+        rows = csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig"))
+        print(group, rows.fieldnames)
+        flags = Counter()
+        dates = Counter()
+        for row in rows:
+            flags[(row["plvconformitebacterio"], row["plvconformitechimique"], row["plvcomplet"])] += 1
+            dates[row["dateprel"][:4]] += 1
+        print(group, flags.most_common(20),dates.most_common(5))
 
 
 if __name__ == "__main__":
     with archive() as z:
-        inspect(z)
+        for group in ["UDI", "TTP"]:
+            inspect(z, group)
