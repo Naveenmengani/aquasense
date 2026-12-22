@@ -65,6 +65,27 @@ function lab(values={}){
  '<form id="predict-form" class="card panel"><div class="panel-head"><div><h3>Sample measurements</h3><p>Input limits validate format and range only.</p></div><span class="pill">MANUAL</span></div><div class="fields">'+fields+'</div><div class="actions"><button class="primary" type="submit">Run prediction '+icon('arrow')+'</button><button class="secondary" type="reset">Reset inputs</button></div><div id="result" class="result"></div></form>'+
  '<section class="card panel" style="margin-top:18px"><h3>Batch analysis</h3><p>Upload a CSV with the nine feature column names. Up to 500 rows, processed in your browser.</p><div class="actions"><button id="template" class="secondary">Download CSV template</button><label>Choose CSV<input id="csv" type="file" accept=".csv,text/csv"></label></div><div id="batch-result"></div></section>';
 }
+function stressTest(){
+  if(!data.external) return '<p>External report unavailable. <a href="https://github.com/Naveenmengani/aquasense/blob/main/docs/EXTERNAL-EVALUATION.md">Read the report</a></p>';
+  const {TTP,UDI}=data.external;
+  const groups=[['Treatment and transport',TTP],['Distribution',UDI]];
+  const rows=groups.map(([label,g])=>{
+    const r=g.primary;
+    return `<tr><td>${label}</td><td>${r.n.toLocaleString('en-US')}</td><td><b>${pct(r.agreement)}</b></td>
+      <td>${pct(r.always_compliant)}</td><td>${pct(r.balanced_agreement)}</td></tr>`;
+  }).join('');
+  return `<section class="card panel comparison external">
+    <div class="panel-head"><h3>External stress test</h3><span class="pill">FRANCE · 2025</span></div>
+    <p>How often did the frozen model agree with laboratory compliance flags? These samples had five or six matching measurements. Training medians filled the gaps. The labels differ from potability, so this test cannot validate the original accuracy.</p>
+    <div class="table-wrap"><table><thead><tr><th>Sample group</th><th>Records</th><th>Agreement</th>
+      <th>Always compliant</th><th>Balanced agreement</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p>The majority baseline calls every sample compliant. Balanced agreement gives each class equal weight. The model fell below the majority baseline in both groups.</p>
+    <div class="notice">Sulfate fell outside the model’s clipping limits in ${TTP.beyond_clip.Sulfate.toLocaleString('en-US')} of ${TTP.primary.n.toLocaleString('en-US')} treatment records. Predictions transfer poorly to this setting.</div>
+    <p><a href="https://github.com/Naveenmengani/aquasense/blob/main/docs/EXTERNAL-EVALUATION.md" target="_blank" rel="noreferrer">Methods and error counts ↗</a> · <a href="./external.json" download>Download summary</a></p>
+    <p>Source · French Ministry of Health, SISE-Eaux 2025</p>
+  </section>`;
+}
+
 function models(){
   const m=data.metrics, b=data.baseline, [[tn,fp],[fn,tp]]=m.confusion;
   const delta=((m.accuracy-b.accuracy)*100).toFixed(1);
@@ -103,7 +124,7 @@ function models(){
         <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Configuration</th><th>Cutoff</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
       </details>
-    </section>${warn}`;
+    </section>${stressTest()}${warn}`;
 }
 
 function explorer(){
@@ -124,7 +145,7 @@ function book(){
  <h3>3 · Score a sample</h3>
  <p>The selected support vector machine uses all nine inputs. It scales conductivity, organic carbon, trihalomethanes and turbidity by ${m.weights[5]} after standardization. It compares the sample with ${m.vectors.length.toLocaleString()} support vectors using a radial basis function. A sigmoid converts the decision margin to a score. Scores at or above ${m.threshold} receive label 1.</p>
  <h3>4 · Interpret the results</h3>
- <p>The final model was refitted on all development rows. The original test set allows a direct comparison with v1. Independent samples would be needed for external validation. The displayed score is uncalibrated.</p>
+ <p>The final model was refitted on all development rows. The original test set allows a direct comparison with v1. The French stress test uses partial inputs and a different outcome. Full external validation still requires independent potability labels and all nine measurements. The displayed score is uncalibrated.</p>
  <p><a href="https://github.com/alisaqi/WaterQualityDataset" target="_blank" rel="noreferrer">Dataset source ↗</a> · <a href="https://github.com/Naveenmengani/aquasense/blob/main/docs/LEARNING-GUIDE.md" target="_blank" rel="noreferrer">Learning guide ↗</a></p></section>${warn}`;
 }
 function render(next,values){
@@ -137,7 +158,9 @@ function render(next,values){
    e.preventDefault();const vals=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
    let p=predict(vals);
    try{p=(await saveRun(vals,p)).probability}catch(err){el('result').textContent=err.message;return}
-   el('result').innerHTML='<div class="notice"><b>Model score · '+pct(p)+'</b><div class="meter"><i style="width:'+p*100+'%"></i></div>Predicted class '+(p>=data.model.threshold?'positive':'negative')+' at threshold '+data.model.threshold+'. Saved to run history.</div>';
+   const clipped=clippedInputs(data.model,data.features,vals);
+   const caution=clipped.length?'<div class="notice caution"><b>Outside the model’s usual range</b><br>'+clipped.map(f=>esc(f.label)).join(', ')+'. The model caps these inputs, so the score may be unreliable.</div>':'';
+   el('result').innerHTML=caution+'<div class="notice"><b>Model score · '+pct(p)+'</b><div class="meter"><i style="width:'+p*100+'%"></i></div>Predicted class '+(p>=data.model.threshold?'positive':'negative')+' at threshold '+data.model.threshold+'. Saved to run history.</div>';
  });
 }
 function fillExplore(filter){
@@ -167,15 +190,21 @@ document.addEventListener('change',async e=>{
    try{
      if(file.size>1000000)throw Error('CSV must be under 1 MB.');
      batch=parseCSV(await file.text()).map(v=>({values:v,probability:predict(v)}));
-     el('batch-result').innerHTML='<div class="notice">Processed '+batch.length+' samples. Mean score '+pct(batch.reduce((a,b)=>a+b.probability,0)/batch.length)+'.</div><button class="secondary" id="export-batch">Export results</button>';
+     const count=batch.filter(r=>clippedInputs(data.model,data.features,r.values).length).length;
+     const warning=count?'<div class="notice caution">The model capped at least one input in '+count+' rows. Review the clipped_inputs column in the export.</div>':'';
+     el('batch-result').innerHTML=warning+'<div class="notice">Processed '+batch.length+' samples. Mean score '+pct(batch.reduce((a,b)=>a+b.probability,0)/batch.length)+'.</div><button class="secondary" id="export-batch">Export results</button>';
    }catch(err){el('batch-result').innerHTML='<div class="notice">'+esc(err.message)+'</div>'}
  }
 });
-document.addEventListener('click',e=>{if(e.target.id==='export-batch')download('aquasense-batch.csv',data.features.map(f=>f.key).join(',')+',score,prediction,threshold\n'+batch.map(r=>data.features.map(f=>r.values[f.key]).concat(r.probability,Number(r.probability>=data.model.threshold),data.model.threshold).join(',')).join('\n'))});
+document.addEventListener('click',e=>{if(e.target.id==='export-batch')download('aquasense-batch.csv',data.features.map(f=>f.key).join(',')+',score,prediction,threshold,clipped_inputs\n'+batch.map(r=>data.features.map(f=>r.values[f.key]).concat(r.probability,Number(r.probability>=data.model.threshold),data.model.threshold,clippedInputs(data.model,data.features,r.values).map(f=>f.key).join('|')).join(',')).join('\n'))});
 el('help').onclick=()=>el('about').showModal();el('close-about').onclick=()=>el('about').close();
 window.addEventListener('hashchange',()=>{if(data)render(location.hash.slice(1))});
 fetch('./model.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(async d=>{
  data=d;
+ try{
+   const response=await fetch('./external.json',{cache:'no-cache'});
+   if(response.ok)data.external=await response.json();
+ }catch{data.external=null}
  if(window.AQUA_SERVER){const r=await fetch('/api/runs');if(!r.ok)throw Error();runs=await r.json()}
  else runs=readRuns();
  render(location.hash.slice(1));

@@ -15,3 +15,10 @@ function scoreSample(model, features, values) {
   return 1 / (1 + Math.exp(-Math.max(-700, Math.min(700, margin))));
 }
 if (typeof module !== "undefined") module.exports = scoreSample;
+
+// A capped input loses information. This is a model limit, not a water standard.
+function clippedInputs(model, features, values) {
+  return features.filter(({key}, i) =>
+    Math.abs(Number(values[key]) - model.mean[i]) > model.clip * model.scale[i]);
+}
+if (typeof module !== "undefined") module.exports.clippedInputs = clippedInputs;

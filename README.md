@@ -45,6 +45,12 @@ The model found 105 of 256 samples labelled potable, up from 31. It also classif
 
 The winner reached 70.2% accuracy and 50.8% positive recall during selection. Those numbers are optimistic estimates because they guided tuning. Held-out recall fell below the development target. For a stronger estimate, evaluate a frozen model on independently collected samples.
 
+## External stress test
+
+The frozen model was compared with French laboratory compliance flags on 42,840 treatment and transport records and 308 distribution records. Agreement was 55.6% and 44.5%, respectively. Each sample had five or six matching measurements. The remaining inputs used development medians. The outcome differs from potability, so these figures are separate from the original test accuracy.
+
+The prediction lab now flags inputs beyond the model’s clipping limits. Batch CSV exports identify the affected columns. [Read the source, error counts, limitations and reproduction steps](docs/EXTERNAL-EVALUATION.md).
+
 ## Run locally
 
 Install Python 3.12 and use a terminal in the project folder.

@@ -12,3 +12,6 @@ for (const sample of samples) {
 }
 assert.equal(labels.size, 2);
 console.log("Browser scores match all", samples.length, "exported samples.");
+const typical = Object.fromEntries(features.map((f,i)=>[f.key,model.mean[i]]));
+assert.equal(score.clippedInputs(model,features,typical).length,0);
+assert.deepEqual(score.clippedInputs(model,features,{...typical,Sulfate:10}).map(f=>f.key), ['Sulfate']);

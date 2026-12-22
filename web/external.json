@@ -1,0 +1,155 @@
+{
+  "source": "https://www.data.gouv.fr/api/1/datasets/r/49a07550-3963-4389-827c-789758720341",
+  "archive_sha256": "54f02930ca6801514390ac758c52293084393e24931fe1bddffd05bac54eaeae",
+  "model_sha256": "0f6b5283cead6f8298808a62cb4e6adfd541770e565ebd15ffdc64656acc38be",
+  "threshold": 0.42,
+  "target": "French compliance flags (proxy)",
+  "TTP": {
+    "available": {
+      "Chloramines": 0,
+      "Conductivity": 57049,
+      "Hardness": 54060,
+      "Organic_carbon": 44143,
+      "Solids": 0,
+      "Sulfate": 53723,
+      "Trihalomethanes": 12513,
+      "Turbidity": 0,
+      "ph": 57778
+    },
+    "beyond_clip": {
+      "Conductivity": 12069,
+      "Hardness": 19015,
+      "Organic_carbon": 42751,
+      "Sulfate": 42756,
+      "ph": 1
+    },
+    "eligible_labels": 58427,
+    "five_measured": {
+      "agreement": 0.5401703640151979,
+      "always_compliant": 0.9256955509253585,
+      "balanced_agreement": 0.6215403824714627,
+      "confusion": [
+        [
+          1739,
+          686
+        ],
+        [
+          14321,
+          15890
+        ]
+      ],
+      "n": 32636,
+      "noncompliant_detected": 0.7171134020618557
+    },
+    "primary": {
+      "agreement": 0.555859010270775,
+      "always_compliant": 0.9130718954248366,
+      "balanced_agreement": 0.6457531944699667,
+      "confusion": [
+        [
+          2810,
+          914
+        ],
+        [
+          18113,
+          21003
+        ]
+      ],
+      "n": 42840,
+      "noncompliant_detected": 0.7545649838882922
+    },
+    "records": 76911,
+    "repeated_references_removed": 0,
+    "six_measured": {
+      "agreement": 0.6060368482947863,
+      "always_compliant": 0.8726969815758526,
+      "balanced_agreement": 0.6993260915514418,
+      "confusion": [
+        [
+          1071,
+          228
+        ],
+        [
+          3792,
+          5113
+        ]
+      ],
+      "n": 10204,
+      "noncompliant_detected": 0.8244803695150116
+    }
+  },
+  "UDI": {
+    "available": {
+      "Chloramines": 0,
+      "Conductivity": 203086,
+      "Hardness": 15882,
+      "Organic_carbon": 6197,
+      "Solids": 0,
+      "Sulfate": 1301,
+      "Trihalomethanes": 10362,
+      "Turbidity": 0,
+      "ph": 205739
+    },
+    "beyond_clip": {
+      "Conductivity": 44,
+      "Hardness": 114,
+      "Organic_carbon": 307,
+      "Sulfate": 307,
+      "ph": 0
+    },
+    "eligible_labels": 206942,
+    "five_measured": {
+      "agreement": 0.39330543933054396,
+      "always_compliant": 0.9539748953974896,
+      "balanced_agreement": 0.5089712918660287,
+      "confusion": [
+        [
+          7,
+          4
+        ],
+        [
+          141,
+          87
+        ]
+      ],
+      "n": 239,
+      "noncompliant_detected": 0.6363636363636364
+    },
+    "primary": {
+      "agreement": 0.4448051948051948,
+      "always_compliant": 0.948051948051948,
+      "balanced_agreement": 0.5595034246575342,
+      "confusion": [
+        [
+          11,
+          5
+        ],
+        [
+          166,
+          126
+        ]
+      ],
+      "n": 308,
+      "noncompliant_detected": 0.6875
+    },
+    "records": 246894,
+    "repeated_references_removed": 0,
+    "six_measured": {
+      "agreement": 0.6231884057971014,
+      "always_compliant": 0.927536231884058,
+      "balanced_agreement": 0.7046875,
+      "confusion": [
+        [
+          4,
+          1
+        ],
+        [
+          25,
+          39
+        ]
+      ],
+      "n": 69,
+      "noncompliant_detected": 0.8
+    }
+  }
+}

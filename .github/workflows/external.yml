@@ -2,8 +2,9 @@ name: External water data audit
 on:
   workflow_dispatch:
   push:
-    branches: [external-evaluation]
+    branches: [main]
     paths:
+      - "web/external.json"
       - 'benchmarks/**'
       - '.github/workflows/external.yml'
 permissions:
